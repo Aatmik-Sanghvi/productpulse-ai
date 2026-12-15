@@ -1,0 +1,533 @@
+import type {
+  FeedbackRecord,
+  FeedbackSourceBatch,
+  Insight,
+  Project,
+} from "@/types";
+
+export const DEMO_USER = {
+  id: "demo-user-001",
+  email: "alex.rivera@productpulse.ai",
+  full_name: "Alex Rivera",
+  avatar_url: null,
+  workspace_name: "ProductPulse Core",
+};
+
+export const DEMO_PROJECTS: Project[] = [
+  {
+    id: "proj-checkout-v3",
+    user_id: DEMO_USER.id,
+    name: "Checkout & Billing v3",
+    description:
+      "Customer feedback, NPS surveys, and support tickets for the Q4 self-serve checkout redesign.",
+    product_area: "Revenue & Conversion",
+    created_at: "2026-11-12T09:30:00Z",
+    updated_at: "2026-12-09T14:20:00Z",
+  },
+  {
+    id: "proj-mobile-app",
+    user_id: DEMO_USER.id,
+    name: "Mobile Companion App",
+    description:
+      "App Store reviews, beta interview transcripts, and bug reports for iOS & Android v2.4.",
+    product_area: "Mobile Experience",
+    created_at: "2026-11-24T11:00:00Z",
+    updated_at: "2026-12-08T16:45:00Z",
+  },
+];
+
+export const DEMO_BATCHES: FeedbackSourceBatch[] = [
+  {
+    id: "batch-001",
+    project_id: "proj-checkout-v3",
+    user_id: DEMO_USER.id,
+    file_name: "q4_nps_survey_responses.csv",
+    source_type: "survey",
+    record_count: 6,
+    status: "completed",
+    created_at: "2026-12-05T10:15:00Z",
+  },
+  {
+    id: "batch-002",
+    project_id: "proj-checkout-v3",
+    user_id: DEMO_USER.id,
+    file_name: "zendesk_billing_tickets_dec.xlsx",
+    source_type: "support_ticket",
+    record_count: 4,
+    status: "completed",
+    created_at: "2026-12-08T15:40:00Z",
+  },
+  {
+    id: "batch-003",
+    project_id: "proj-mobile-app",
+    user_id: DEMO_USER.id,
+    file_name: "beta_user_interviews_transcripts.csv",
+    source_type: "interview_transcript",
+    record_count: 4,
+    status: "completed",
+    created_at: "2026-12-07T09:00:00Z",
+  },
+];
+
+export const DEMO_FEEDBACK: FeedbackRecord[] = [
+  {
+    id: "fb-1",
+    project_id: "proj-checkout-v3",
+    batch_id: "batch-001",
+    user_id: DEMO_USER.id,
+    content:
+      "The invoice download button times out whenever our finance team exports more than 3 months of billing history.",
+    source_type: "support_ticket",
+    source_label: "Zendesk #4821",
+    sentiment: "negative",
+    category: "Analytics",
+    theme: "Reporting & Export",
+    user_segment: "Enterprise",
+    recorded_at: "2026-12-04T11:20:00Z",
+    created_at: "2026-12-05T10:15:00Z",
+  },
+  {
+    id: "fb-2",
+    project_id: "proj-checkout-v3",
+    batch_id: "batch-001",
+    user_id: DEMO_USER.id,
+    content:
+      "Adding VAT numbers during checkout is confusing—the field disappears if you switch from annual to monthly billing.",
+    source_type: "survey",
+    source_label: "Q4 NPS Survey",
+    sentiment: "negative",
+    category: "Activation",
+    theme: "Onboarding & Setup",
+    user_segment: "SMB",
+    recorded_at: "2026-12-05T08:45:00Z",
+    created_at: "2026-12-05T10:15:00Z",
+  },
+  {
+    id: "fb-3",
+    project_id: "proj-checkout-v3",
+    batch_id: "batch-001",
+    user_id: DEMO_USER.id,
+    content:
+      "We need a read-only viewer role for executives who only review quarterly spend without paying for a full seat.",
+    source_type: "survey",
+    source_label: "Q4 NPS Survey",
+    sentiment: "neutral",
+    category: "Commercial",
+    theme: "Pricing & Billing",
+    user_segment: "Mid-Market",
+    recorded_at: "2026-12-05T14:10:00Z",
+    created_at: "2026-12-05T10:15:00Z",
+  },
+  {
+    id: "fb-4",
+    project_id: "proj-checkout-v3",
+    batch_id: "batch-001",
+    user_id: DEMO_USER.id,
+    content:
+      "Google SSO login was super fast and our team was able to configure billing roles in under 5 minutes.",
+    source_type: "survey",
+    source_label: "Q4 NPS Survey",
+    sentiment: "positive",
+    category: "Activation",
+    theme: "Onboarding & Setup",
+    user_segment: "Mid-Market",
+    recorded_at: "2026-12-06T09:30:00Z",
+    created_at: "2026-12-05T10:15:00Z",
+  },
+  {
+    id: "fb-5",
+    project_id: "proj-checkout-v3",
+    batch_id: "batch-002",
+    user_id: DEMO_USER.id,
+    content:
+      "Checkout page freezes for 6-8 seconds after clicking 'Apply Promo Code' on Safari and mobile browsers.",
+    source_type: "support_ticket",
+    source_label: "Zendesk #4903",
+    sentiment: "negative",
+    category: "Reliability",
+    theme: "Performance & Latency",
+    user_segment: "SMB",
+    recorded_at: "2026-12-07T13:15:00Z",
+    created_at: "2026-12-08T15:40:00Z",
+  },
+  {
+    id: "fb-6",
+    project_id: "proj-checkout-v3",
+    batch_id: "batch-002",
+    user_id: DEMO_USER.id,
+    content:
+      "Please add a native Slack notification when a payment fails or an enterprise invoice is overdue.",
+    source_type: "support_ticket",
+    source_label: "Zendesk #4918",
+    sentiment: "neutral",
+    category: "Ecosystem",
+    theme: "Integrations & API",
+    user_segment: "Enterprise",
+    recorded_at: "2026-12-08T10:05:00Z",
+    created_at: "2026-12-08T15:40:00Z",
+  },
+  {
+    id: "fb-7",
+    project_id: "proj-checkout-v3",
+    batch_id: "batch-002",
+    user_id: DEMO_USER.id,
+    content:
+      "PDF receipts are clean and easy to forward to our accounting software—love the itemized breakdown.",
+    source_type: "review",
+    source_label: "G2 Review",
+    sentiment: "positive",
+    category: "Analytics",
+    theme: "Reporting & Export",
+    user_segment: "SMB",
+    recorded_at: "2026-12-08T17:20:00Z",
+    created_at: "2026-12-08T15:40:00Z",
+  },
+  {
+    id: "fb-8",
+    project_id: "proj-checkout-v3",
+    batch_id: "batch-002",
+    user_id: DEMO_USER.id,
+    content:
+      "Card validation errors don't highlight which field failed on mobile screens, causing users to abandon checkout.",
+    source_type: "interview_transcript",
+    source_label: "PM Call #14",
+    sentiment: "negative",
+    category: "Usability",
+    theme: "Mobile Experience",
+    user_segment: "SMB",
+    recorded_at: "2026-12-09T11:00:00Z",
+    created_at: "2026-12-08T15:40:00Z",
+  },
+  {
+    id: "fb-9",
+    project_id: "proj-checkout-v3",
+    batch_id: "batch-001",
+    user_id: DEMO_USER.id,
+    content:
+      "Promo code recalculation triggers a full page reload and wipes out the billing address fields.",
+    source_type: "support_ticket",
+    source_label: "Zendesk #4932",
+    sentiment: "negative",
+    category: "Reliability",
+    theme: "Performance & Latency",
+    user_segment: "Enterprise",
+    recorded_at: "2026-12-09T14:30:00Z",
+    created_at: "2026-12-08T15:40:00Z",
+  },
+  {
+    id: "fb-10",
+    project_id: "proj-checkout-v3",
+    batch_id: "batch-001",
+    user_id: DEMO_USER.id,
+    content:
+      "Would be great to export all failed payment logs as Excel with customer segment columns included.",
+    source_type: "survey",
+    source_label: "Q4 NPS Survey",
+    sentiment: "neutral",
+    category: "Analytics",
+    theme: "Reporting & Export",
+    user_segment: "Enterprise",
+    recorded_at: "2026-12-09T16:10:00Z",
+    created_at: "2026-12-08T15:40:00Z",
+  },
+  // Mobile App Project Records
+  {
+    id: "fb-m1",
+    project_id: "proj-mobile-app",
+    batch_id: "batch-003",
+    user_id: DEMO_USER.id,
+    content:
+      "Offline mode loses unsaved checklist edits when the subway connection drops.",
+    source_type: "interview_transcript",
+    source_label: "Beta Interview #04",
+    sentiment: "negative",
+    category: "Reliability",
+    theme: "Performance & Latency",
+    user_segment: "Commuter",
+    recorded_at: "2026-12-06T12:00:00Z",
+    created_at: "2026-12-07T09:00:00Z",
+  },
+  {
+    id: "fb-m2",
+    project_id: "proj-mobile-app",
+    batch_id: "batch-003",
+    user_id: DEMO_USER.id,
+    content:
+      "Biometric FaceID unlock is super smooth and saves me time every morning.",
+    source_type: "review",
+    source_label: "App Store 5★",
+    sentiment: "positive",
+    category: "Activation",
+    theme: "Onboarding & Setup",
+    user_segment: "Power User",
+    recorded_at: "2026-12-07T08:30:00Z",
+    created_at: "2026-12-07T09:00:00Z",
+  },
+  {
+    id: "fb-m3",
+    project_id: "proj-mobile-app",
+    batch_id: "batch-003",
+    user_id: DEMO_USER.id,
+    content:
+      "The analytics table overflows horizontally on iPhone SE and makes the filter button unreachable.",
+    source_type: "interview_transcript",
+    source_label: "Beta Interview #07",
+    sentiment: "negative",
+    category: "Usability",
+    theme: "Mobile Experience",
+    user_segment: "Field Ops",
+    recorded_at: "2026-12-07T15:15:00Z",
+    created_at: "2026-12-07T09:00:00Z",
+  },
+  {
+    id: "fb-m4",
+    project_id: "proj-mobile-app",
+    batch_id: "batch-003",
+    user_id: DEMO_USER.id,
+    content:
+      "Please add a quick PDF share sheet so field reps can send daily summaries right from their phone.",
+    source_type: "interview_transcript",
+    source_label: "Beta Interview #09",
+    sentiment: "neutral",
+    category: "Analytics",
+    theme: "Reporting & Export",
+    user_segment: "Field Ops",
+    recorded_at: "2026-12-08T10:45:00Z",
+    created_at: "2026-12-07T09:00:00Z",
+  },
+];
+
+export const DEMO_INSIGHTS: Insight[] = [
+  {
+    id: "ins-1",
+    project_id: "proj-checkout-v3",
+    user_id: DEMO_USER.id,
+    title: "Promo code & card validation cause checkout abandonment",
+    description:
+      "Applying promo codes triggers a synchronous reload that freezes the UI for 6–8 seconds and resets form state, while mobile card validation errors lack inline field focus.",
+    category: "pain_point",
+    priority: "critical",
+    impact_score: 9,
+    severity_score: 9,
+    frequency_count: 18,
+    confidence: 92,
+    root_cause:
+      "Promo recalculation runs a blocking server round-trip and re-mounts the checkout form component instead of patching totals optimistically.",
+    recommended_action:
+      "Refactor promo application to an async state update that preserves form inputs, and scroll/focus directly to invalid card fields on mobile.",
+    prioritization_rationale:
+      "Highest conversion risk: 18 mentions across Zendesk and PM calls with 88% negative sentiment directly at the payment step.",
+    validation_status: "validated",
+    pm_notes: "Confirmed with Funnel Analytics — 14% drop-off occurs right after promo input.",
+    evidence_examples: [
+      {
+        id: "fb-5",
+        quote:
+          "Checkout page freezes for 6-8 seconds after clicking 'Apply Promo Code' on Safari and mobile browsers.",
+        source_type: "support_ticket",
+        source_label: "Zendesk #4903",
+        sentiment: "negative",
+        recorded_at: "2026-12-07T13:15:00Z",
+        user_segment: "SMB",
+      },
+      {
+        id: "fb-9",
+        quote:
+          "Promo code recalculation triggers a full page reload and wipes out the billing address fields.",
+        source_type: "support_ticket",
+        source_label: "Zendesk #4932",
+        sentiment: "negative",
+        recorded_at: "2026-12-09T14:30:00Z",
+        user_segment: "Enterprise",
+      },
+      {
+        id: "fb-8",
+        quote:
+          "Card validation errors don't highlight which field failed on mobile screens, causing users to abandon checkout.",
+        source_type: "interview_transcript",
+        source_label: "PM Call #14",
+        sentiment: "negative",
+        recorded_at: "2026-12-09T11:00:00Z",
+        user_segment: "SMB",
+      },
+    ],
+    source_breakdown: [
+      { source: "support_ticket", count: 11 },
+      { source: "interview_transcript", count: 4 },
+      { source: "survey", count: 3 },
+    ],
+    created_at: "2026-12-09T14:20:00Z",
+    updated_at: "2026-12-09T14:20:00Z",
+  },
+  {
+    id: "ins-2",
+    project_id: "proj-checkout-v3",
+    user_id: DEMO_USER.id,
+    title: "Synchronous invoice export timeouts for Enterprise finance teams",
+    description:
+      "Multi-quarter invoice PDF/CSV exports exceed the 30s API gateway limit when accounts have >150 line items.",
+    category: "root_cause",
+    priority: "high",
+    impact_score: 8,
+    severity_score: 8,
+    frequency_count: 11,
+    confidence: 88,
+    root_cause:
+      "Invoice PDF rendering runs synchronously inside the HTTP request handler without pagination or background job queuing.",
+    recommended_action:
+      "Move multi-month exports to an async background job with progress indicator and email/in-app download link.",
+    prioritization_rationale:
+      "Blocks Enterprise month-end reconciliation; high severity despite moderate ticket volume.",
+    validation_status: "investigate",
+    evidence_examples: [
+      {
+        id: "fb-1",
+        quote:
+          "The invoice download button times out whenever our finance team exports more than 3 months of billing history.",
+        source_type: "support_ticket",
+        source_label: "Zendesk #4821",
+        sentiment: "negative",
+        recorded_at: "2026-12-04T11:20:00Z",
+        user_segment: "Enterprise",
+      },
+    ],
+    source_breakdown: [
+      { source: "support_ticket", count: 8 },
+      { source: "survey", count: 3 },
+    ],
+    created_at: "2026-12-09T14:20:00Z",
+    updated_at: "2026-12-09T14:20:00Z",
+  },
+  {
+    id: "ins-3",
+    project_id: "proj-checkout-v3",
+    user_id: DEMO_USER.id,
+    title: "Native Slack alerts & Excel segment exports for billing events",
+    description:
+      "RevOps and Finance teams want automated Slack notifications for failed payments and Excel exports segmented by customer tier.",
+    category: "feature_request",
+    priority: "medium",
+    impact_score: 7,
+    severity_score: 5,
+    frequency_count: 9,
+    confidence: 84,
+    root_cause:
+      "Billing events currently live only inside the web dashboard without outbound webhook or spreadsheet-ready segmentation.",
+    recommended_action:
+      "Add Slack webhook integration for payment_failed / invoice_overdue events and include segment columns in Excel exports.",
+    prioritization_rationale:
+      "Strong expansion signal from Enterprise & Mid-Market accounts with low engineering complexity.",
+    validation_status: "pending",
+    evidence_examples: [
+      {
+        id: "fb-6",
+        quote:
+          "Please add a native Slack notification when a payment fails or an enterprise invoice is overdue.",
+        source_type: "support_ticket",
+        source_label: "Zendesk #4918",
+        sentiment: "neutral",
+        recorded_at: "2026-12-08T10:05:00Z",
+        user_segment: "Enterprise",
+      },
+      {
+        id: "fb-10",
+        quote:
+          "Would be great to export all failed payment logs as Excel with customer segment columns included.",
+        source_type: "survey",
+        source_label: "Q4 NPS Survey",
+        sentiment: "neutral",
+        recorded_at: "2026-12-09T16:10:00Z",
+        user_segment: "Enterprise",
+      },
+    ],
+    source_breakdown: [
+      { source: "survey", count: 5 },
+      { source: "support_ticket", count: 4 },
+    ],
+    created_at: "2026-12-09T14:20:00Z",
+    updated_at: "2026-12-09T14:20:00Z",
+  },
+  {
+    id: "ins-4",
+    project_id: "proj-checkout-v3",
+    user_id: DEMO_USER.id,
+    title: "Preserve VAT & tax ID state across billing cycle toggles",
+    description:
+      "Switching between monthly and annual billing resets the VAT input visibility, forcing EU/UK buyers to re-enter tax details.",
+    category: "improvement",
+    priority: "medium",
+    impact_score: 6,
+    severity_score: 6,
+    frequency_count: 6,
+    confidence: 81,
+    root_cause:
+      "Annual and monthly checkout forms use separate local state trees instead of a shared form context.",
+    recommended_action:
+      "Lift tax ID and billing address into a shared checkout state store and persist across plan interval switches.",
+    prioritization_rationale:
+      "Quick UX win that eliminates unnecessary friction for international SMB signups.",
+    validation_status: "pending",
+    evidence_examples: [
+      {
+        id: "fb-2",
+        quote:
+          "Adding VAT numbers during checkout is confusing—the field disappears if you switch from annual to monthly billing.",
+        source_type: "survey",
+        source_label: "Q4 NPS Survey",
+        sentiment: "negative",
+        recorded_at: "2026-12-05T08:45:00Z",
+        user_segment: "SMB",
+      },
+    ],
+    source_breakdown: [{ source: "survey", count: 6 }],
+    created_at: "2026-12-09T14:20:00Z",
+    updated_at: "2026-12-09T14:20:00Z",
+  },
+  // Mobile App Insight
+  {
+    id: "ins-m1",
+    project_id: "proj-mobile-app",
+    user_id: DEMO_USER.id,
+    title: "Responsive table overflow & offline sync loss on small viewports",
+    description:
+      "Field users report horizontal overflow on analytics tables on <375px screens and unsaved checklist loss during brief offline transitions.",
+    category: "pain_point",
+    priority: "high",
+    impact_score: 8,
+    severity_score: 8,
+    frequency_count: 7,
+    confidence: 86,
+    root_cause:
+      "Tables lack mobile card-row fallbacks and edits are not queued in IndexedDB/local storage before network sync.",
+    recommended_action:
+      "Add responsive card-list layout below 768px and implement optimistic local mutation queuing.",
+    prioritization_rationale:
+      "Impacts daily active field reps using the mobile companion app on the go.",
+    validation_status: "validated",
+    evidence_examples: [
+      {
+        id: "fb-m3",
+        quote:
+          "The analytics table overflows horizontally on iPhone SE and makes the filter button unreachable.",
+        source_type: "interview_transcript",
+        source_label: "Beta Interview #07",
+        sentiment: "negative",
+        recorded_at: "2026-12-07T15:15:00Z",
+        user_segment: "Field Ops",
+      },
+      {
+        id: "fb-m1",
+        quote:
+          "Offline mode loses unsaved checklist edits when the subway connection drops.",
+        source_type: "interview_transcript",
+        source_label: "Beta Interview #04",
+        sentiment: "negative",
+        recorded_at: "2026-12-06T12:00:00Z",
+        user_segment: "Commuter",
+      },
+    ],
+    source_breakdown: [{ source: "interview_transcript", count: 7 }],
+    created_at: "2026-12-08T16:45:00Z",
+    updated_at: "2026-12-08T16:45:00Z",
+  },
+];

@@ -1,0 +1,72 @@
+:root {
+  /* === Neutral Surfaces & Borders === */
+  --bg-canvas: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-surface-subtle: #F1F5F9;
+  --bg-sidebar: #FFFFFF;
+  --border-default: #E2E8F0;
+  --border-strong: #CBD5E1;
+
+  /* === Typography === */
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --text-inverse: #FFFFFF;
+
+  /* === Primary Brand Accent (Non-gradient, Professional SaaS) === */
+  --accent-primary: #0F766E;
+  --accent-primary-hover: #115E59;
+  --accent-primary-subtle: #CCFBF1;
+  --accent-primary-text: #0F766E;
+
+  /* === Semantic: Sentiment === */
+  --sentiment-positive: #16A34A;
+  --sentiment-positive-bg: #DCFCE7;
+  --sentiment-neutral: #64748B;
+  --sentiment-neutral-bg: #F1F5F9;
+  --sentiment-negative: #DC2626;
+  --sentiment-negative-bg: #FEE2E2;
+
+  /* === Semantic: Priority & Severity === */
+  --priority-critical: #B91C1C;
+  --priority-critical-bg: #FEE2E2;
+  --priority-high: #D97706;
+  --priority-high-bg: #FEF3C7;
+  --priority-medium: #0284C7;
+  --priority-medium-bg: #E0F2FE;
+  --priority-low: #475569;
+  --priority-low-bg: #F1F5F9;
+
+  /* === Semantic: Insight Validation Status === */
+  --status-validated: #15803D;
+  --status-validated-bg: #DCFCE7;
+  --status-rejected: #64748B;
+  --status-rejected-bg: #F1F5F9;
+  --status-investigate: #B45309;
+  --status-investigate-bg: #FEF3C7;
+  --status-pending: #475569;
+  --status-pending-bg: #F1F5F9;
+
+  /* === Data Visualization Series (Outcome-driven, non-gradient) === */
+  --chart-1: #0F766E;
+  --chart-2: #0284C7;
+  --chart-3: #D97706;
+  --chart-4: #DC2626;
+  --chart-5: #16A34A;
+  --chart-6: #64748B;
+
+  /* === Spacing & Radii === */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* === Shadows === */
+  --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+}
