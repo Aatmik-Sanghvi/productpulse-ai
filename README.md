@@ -19,7 +19,7 @@ An AI-powered product intelligence platform built with **Next.js (App Router)**,
    npm install
    ```
 2. Configure Supabase (optional for Demo Mode):
-   - Copy `.env.example` to `.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+   - Copy `.env.example` to `.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and server-only `SUPABASE_SECRET_KEY`.
    - Run `supabase/migrations/001_initial_schema.sql` in your Supabase SQL Editor.
    - Enable Google OAuth in Supabase Auth → Providers and add `http://localhost:3000/auth/callback` to Redirect URLs.
 3. Run the development server:

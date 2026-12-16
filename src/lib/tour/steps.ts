@@ -191,14 +191,14 @@ export const PAGE_TOURS: Record<string, { label: string; steps: TourStep[] }> = 
         target: "settings-account",
         title: "Account and session mode",
         description:
-          "Check whether you are signed in via Google SSO through Supabase or exploring in the local Demo Workspace.",
+          "Check whether you are signed in via Google SSO or exploring in the local Demo Workspace.",
       },
       {
-        id: "set-supabase",
-        target: "settings-supabase",
-        title: "Supabase backend setup",
+        id: "set-danger",
+        target: "settings-danger",
+        title: "Delete account",
         description:
-          "Verify environment configuration and follow the 3-step checklist to connect Postgres, Row-Level Security, and Google OAuth.",
+          "Permanently remove your account along with all projects, feedback records, and insights when needed.",
       },
     ],
   },

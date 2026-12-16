@@ -9,6 +9,8 @@ import {
   FolderPlus,
   Lightbulb,
   MessageSquareText,
+  MoreVertical,
+  Trash2,
 } from "lucide-react";
 import { useWorkspace } from "@/lib/data/store";
 import { Card } from "@/components/ui/Card";
@@ -16,6 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState, SkeletonCard } from "@/components/ui/StateViews";
+import type { Project } from "@/types";
 
 export default function ProjectsPage() {
   const {
@@ -24,6 +27,7 @@ export default function ProjectsPage() {
     activeProjectId,
     setActiveProjectId,
     createProject,
+    deleteProject,
   } = useWorkspace();
 
   const [open, setOpen] = useState(false);
@@ -31,11 +35,33 @@ export default function ProjectsPage() {
   const [area, setArea] = useState("Core Product");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saveErr, setSaveErr] = useState<string | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Project | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteErr, setDeleteErr] = useState<string | null>(null);
+
+  const handleDeleteProject = async () => {
+    if (!confirmDelete) return;
+    setDeleting(true);
+    setDeleteErr(null);
+    try {
+      await deleteProject(confirmDelete.id);
+      setConfirmDelete(null);
+    } catch (err) {
+      setDeleteErr(
+        err instanceof Error ? err.message : "Failed to delete project."
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
     setSaving(true);
+    setSaveErr(null);
     try {
       await createProject({
         name: name.trim(),
@@ -46,6 +72,10 @@ export default function ProjectsPage() {
       setDescription("");
       setArea("Core Product");
       setOpen(false);
+    } catch (err) {
+      setSaveErr(
+        err instanceof Error ? err.message : "Failed to create project."
+      );
     } finally {
       setSaving(false);
     }
@@ -126,6 +156,39 @@ export default function ProjectsPage() {
                         </p>
                       )}
                     </div>
+                    <div className="relative shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenMenuId((prev) =>
+                            prev === project.id ? null : project.id
+                          )
+                        }
+                        aria-label="Project actions"
+                        className="p-1.5 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+                      >
+                        <MoreVertical className="w-4 h-4" strokeWidth={1.5} />
+                      </button>
+                      {openMenuId === project.id && (
+                        <div
+                          onMouseLeave={() => setOpenMenuId(null)}
+                          className="absolute right-0 top-8 z-20 w-40 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-md)] shadow-[var(--shadow-md)] py-1"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              setDeleteErr(null);
+                              setConfirmDelete(project);
+                            }}
+                            className="w-full px-3 py-2 text-left text-xs font-medium text-[var(--sentiment-negative)] hover:bg-[var(--sentiment-negative-bg)] flex items-center gap-2 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                            Delete project
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   <p className="text-sm text-[var(--text-secondary)] mt-3">
@@ -178,12 +241,68 @@ export default function ProjectsPage() {
       )}
 
       <Modal
+        open={confirmDelete !== null}
+        onClose={() => {
+          if (!deleting) setConfirmDelete(null);
+        }}
+        title="Delete Project"
+        subtitle={
+          confirmDelete
+            ? `Permanently delete "${confirmDelete.name}" and all of its data?`
+            : undefined
+        }
+      >
+        <div className="space-y-4">
+          {deleteErr && (
+            <div className="p-3 rounded-[var(--radius-md)] bg-[var(--sentiment-negative-bg)] border border-red-200 text-xs text-[var(--sentiment-negative)]">
+              {deleteErr}
+            </div>
+          )}
+          <p className="text-sm text-[var(--text-secondary)]">
+            This will permanently remove{" "}
+            <span className="font-medium text-[var(--text-primary)]">
+              {confirmDelete?.feedback_count ?? 0} feedback records
+            </span>
+            , all upload batches, and{" "}
+            <span className="font-medium text-[var(--text-primary)]">
+              {confirmDelete?.insight_count ?? 0} insights
+            </span>{" "}
+            associated with this project. This action cannot be undone.
+          </p>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={deleting}
+              onClick={() => setConfirmDelete(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={deleting}
+              onClick={handleDeleteProject}
+            >
+              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+              {deleting ? "Deleting..." : "Delete Project"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
         open={open}
         onClose={() => setOpen(false)}
         title="Add Project"
         subtitle="Create an isolated workspace for a product or initiative."
       >
         <form onSubmit={handleCreate} className="space-y-4">
+          {saveErr && (
+            <div className="p-3 rounded-[var(--radius-md)] bg-[var(--sentiment-negative-bg)] border border-red-200 text-xs text-[var(--sentiment-negative)]">
+              {saveErr}
+            </div>
+          )}
           <div>
             <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
               Project Name *

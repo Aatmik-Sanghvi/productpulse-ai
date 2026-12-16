@@ -81,25 +81,29 @@ export default function LoginPage() {
             <span>{loading ? "Redirecting to Google..." : "Continue with Google"}</span>
           </button>
 
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-[var(--border-default)]" />
-            </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-[var(--bg-surface)] px-2 text-[var(--text-muted)]">
-                or explore immediately
-              </span>
-            </div>
-          </div>
+          {!isSupabaseReady && (
+            <>
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-[var(--border-default)]" />
+                </div>
+                <div className="relative flex justify-center text-xs">
+                  <span className="bg-[var(--bg-surface)] px-2 text-[var(--text-muted)]">
+                    or explore immediately
+                  </span>
+                </div>
+              </div>
 
-          <Button
-            variant="primary"
-            className="w-full"
-            onClick={handleDemo}
-          >
-            Launch Interactive Demo Workspace
-            <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-          </Button>
+              <Button
+                variant="primary"
+                className="w-full"
+                onClick={handleDemo}
+              >
+                Launch Interactive Demo Workspace
+                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+              </Button>
+            </>
+          )}
 
           <div className="pt-2 space-y-2 border-t border-[var(--border-default)]">
             <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">

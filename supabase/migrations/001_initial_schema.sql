@@ -1,10 +1,14 @@
 -- ProductPulse AI — Initial Supabase Schema & Row Level Security
+-- Uses the `pp_` table prefix so ProductPulse AI can safely share an existing
+-- Supabase project without colliding with tables from another app (and without
+-- needing to expose a custom Postgres schema in Supabase API settings).
+--
 -- Run this migration in your Supabase SQL Editor or via `supabase db push`
 
 create extension if not exists "pgcrypto";
 
 -- 1. Projects table (isolated workspaces per product/project)
-create table if not exists public.projects (
+create table if not exists public.pp_projects (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   name text not null,
@@ -14,28 +18,28 @@ create table if not exists public.projects (
   updated_at timestamptz not null default now()
 );
 
-alter table public.projects enable row level security;
+alter table public.pp_projects enable row level security;
 
-create policy "Users can view own projects"
-  on public.projects for select
+create policy "pp_projects_select_own"
+  on public.pp_projects for select
   using (auth.uid() = user_id);
 
-create policy "Users can insert own projects"
-  on public.projects for insert
+create policy "pp_projects_insert_own"
+  on public.pp_projects for insert
   with check (auth.uid() = user_id);
 
-create policy "Users can update own projects"
-  on public.projects for update
+create policy "pp_projects_update_own"
+  on public.pp_projects for update
   using (auth.uid() = user_id);
 
-create policy "Users can delete own projects"
-  on public.projects for delete
+create policy "pp_projects_delete_own"
+  on public.pp_projects for delete
   using (auth.uid() = user_id);
 
 -- 2. Feedback Source Batches (CSV/Excel uploads & manual ingestion history)
-create table if not exists public.feedback_batches (
+create table if not exists public.pp_feedback_batches (
   id uuid primary key default gen_random_uuid(),
-  project_id uuid not null references public.projects(id) on delete cascade,
+  project_id uuid not null references public.pp_projects(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   file_name text not null,
   source_type text not null check (
@@ -49,18 +53,18 @@ create table if not exists public.feedback_batches (
   created_at timestamptz not null default now()
 );
 
-alter table public.feedback_batches enable row level security;
+alter table public.pp_feedback_batches enable row level security;
 
-create policy "Users can manage own batches"
-  on public.feedback_batches for all
+create policy "pp_feedback_batches_manage_own"
+  on public.pp_feedback_batches for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
 -- 3. Feedback Records (individual normalized feedback items)
-create table if not exists public.feedback_records (
+create table if not exists public.pp_feedback_records (
   id uuid primary key default gen_random_uuid(),
-  project_id uuid not null references public.projects(id) on delete cascade,
-  batch_id uuid references public.feedback_batches(id) on delete set null,
+  project_id uuid not null references public.pp_projects(id) on delete cascade,
+  batch_id uuid references public.pp_feedback_batches(id) on delete set null,
   user_id uuid not null references auth.users(id) on delete cascade,
   content text not null,
   source_type text not null,
@@ -73,20 +77,20 @@ create table if not exists public.feedback_records (
   created_at timestamptz not null default now()
 );
 
-create index if not exists idx_feedback_records_project on public.feedback_records(project_id);
-create index if not exists idx_feedback_records_sentiment on public.feedback_records(sentiment);
+create index if not exists idx_pp_feedback_records_project on public.pp_feedback_records(project_id);
+create index if not exists idx_pp_feedback_records_sentiment on public.pp_feedback_records(sentiment);
 
-alter table public.feedback_records enable row level security;
+alter table public.pp_feedback_records enable row level security;
 
-create policy "Users can manage own feedback records"
-  on public.feedback_records for all
+create policy "pp_feedback_records_manage_own"
+  on public.pp_feedback_records for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
 -- 4. AI-Generated Insights (pain points, root causes, feature requests, improvements)
-create table if not exists public.insights (
+create table if not exists public.pp_insights (
   id uuid primary key default gen_random_uuid(),
-  project_id uuid not null references public.projects(id) on delete cascade,
+  project_id uuid not null references public.pp_projects(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null,
   description text not null,
@@ -113,13 +117,21 @@ create table if not exists public.insights (
   updated_at timestamptz not null default now()
 );
 
-create index if not exists idx_insights_project on public.insights(project_id);
-create index if not exists idx_insights_category on public.insights(category);
-create index if not exists idx_insights_priority on public.insights(priority);
+create index if not exists idx_pp_insights_project on public.pp_insights(project_id);
+create index if not exists idx_pp_insights_category on public.pp_insights(category);
+create index if not exists idx_pp_insights_priority on public.pp_insights(priority);
 
-alter table public.insights enable row level security;
+alter table public.pp_insights enable row level security;
 
-create policy "Users can manage own insights"
-  on public.insights for all
+create policy "pp_insights_manage_own"
+  on public.pp_insights for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- Grant table permissions to Supabase API roles (RLS policies still enforce per-user isolation)
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on table public.pp_projects to authenticated, service_role;
+grant select, insert, update, delete on table public.pp_feedback_batches to authenticated, service_role;
+grant select, insert, update, delete on table public.pp_feedback_records to authenticated, service_role;
+grant select, insert, update, delete on table public.pp_insights to authenticated, service_role;
+notify pgrst, 'reload schema';

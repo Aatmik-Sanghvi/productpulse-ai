@@ -1,19 +1,24 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   GitBranch,
   HelpCircle,
   Layers,
   Lightbulb,
+  MoreVertical,
   Quote,
+  Trash2,
   UploadCloud,
   XCircle,
 } from "lucide-react";
 import { useWorkspace } from "@/lib/data/store";
+import { parseStructuredFeedback } from "@/lib/format/evidence";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -51,23 +56,55 @@ function CategoryIcon({ category }: { category: InsightCategory }) {
   }
 }
 
+const INSIGHTS_PER_PAGE = 5;
+
 export default function InsightsPage() {
-  const { isLoading, activeProject, insights, updateInsightValidation } =
-    useWorkspace();
+  const {
+    isLoading,
+    activeProject,
+    insights,
+    updateInsightValidation,
+    deleteInsight,
+  } = useWorkspace();
 
   const [tab, setTab] = useState<"all" | InsightCategory>("all");
+  const [currentPage, setCurrentPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pmNoteDraft, setPmNoteDraft] = useState("");
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [actionErr, setActionErr] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     if (tab === "all") return insights;
     return insights.filter((i) => i.category === tab);
   }, [insights, tab]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / INSIGHTS_PER_PAGE));
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [tab, activeProject?.id]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const paginatedInsights = useMemo(() => {
+    const start = (currentPage - 1) * INSIGHTS_PER_PAGE;
+    return filtered.slice(start, start + INSIGHTS_PER_PAGE);
+  }, [filtered, currentPage]);
+
   const selectedInsight: Insight | null = useMemo(() => {
     if (filtered.length === 0) return null;
-    return filtered.find((i) => i.id === selectedId) ?? filtered[0];
-  }, [filtered, selectedId]);
+    return (
+      paginatedInsights.find((i) => i.id === selectedId) ??
+      filtered.find((i) => i.id === selectedId) ??
+      paginatedInsights[0] ??
+      filtered[0]
+    );
+  }, [filtered, paginatedInsights, selectedId]);
 
   const handleSelect = (ins: Insight) => {
     setSelectedId(ins.id);
@@ -78,7 +115,29 @@ export default function InsightsPage() {
     insightId: string,
     status: ValidationStatus
   ) => {
-    await updateInsightValidation(insightId, status, pmNoteDraft || undefined);
+    setActionErr(null);
+    try {
+      await updateInsightValidation(insightId, status, pmNoteDraft || undefined);
+    } catch (err) {
+      setActionErr(
+        err instanceof Error ? err.message : "Failed to update insight."
+      );
+    }
+  };
+
+  const handleDelete = async (insightId: string) => {
+    setOpenMenuId(null);
+    setActionErr(null);
+    try {
+      await deleteInsight(insightId);
+      if (selectedId === insightId) {
+        setSelectedId(null);
+      }
+    } catch (err) {
+      setActionErr(
+        err instanceof Error ? err.message : "Failed to delete insight."
+      );
+    }
   };
 
   if (isLoading) {
@@ -128,6 +187,12 @@ export default function InsightsPage() {
         })}
       </div>
 
+      {actionErr && (
+        <div className="p-3 rounded-[var(--radius-md)] bg-[var(--sentiment-negative-bg)] border border-red-200 text-xs text-[var(--sentiment-negative)]">
+          {actionErr}
+        </div>
+      )}
+
       {filtered.length === 0 ? (
         <EmptyState
           icon={<Lightbulb className="w-6 h-6" />}
@@ -146,13 +211,13 @@ export default function InsightsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left: Prioritized Insight List */}
           <div data-tour="insights-list" className="lg:col-span-5 space-y-3">
-            {filtered.map((ins) => {
+            {paginatedInsights.map((ins) => {
               const isSelected = selectedInsight?.id === ins.id;
               return (
                 <Card
                   key={ins.id}
                   onClick={() => handleSelect(ins)}
-                  className={`p-5 cursor-pointer transition-colors duration-150 ${
+                  className={`p-5 cursor-pointer transition-colors duration-150 relative ${
                     isSelected
                       ? "border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]"
                       : "hover:border-[var(--border-strong)]"
@@ -166,17 +231,48 @@ export default function InsightsPage() {
                         {CATEGORY_LABELS[ins.category]}
                       </Badge>
                     </div>
-                    <Badge
-                      tone={
-                        ins.validation_status === "validated"
-                          ? "validated"
-                          : ins.validation_status === "investigate"
-                            ? "investigate"
-                            : "neutral"
-                      }
-                    >
-                      {ins.validation_status}
-                    </Badge>
+                    <div className="flex items-center gap-1.5 relative">
+                      <Badge
+                        tone={
+                          ins.validation_status === "validated"
+                            ? "validated"
+                            : ins.validation_status === "investigate"
+                              ? "investigate"
+                              : "neutral"
+                        }
+                      >
+                        {ins.validation_status}
+                      </Badge>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenMenuId((prev) =>
+                            prev === ins.id ? null : ins.id
+                          );
+                        }}
+                        aria-label="Insight actions"
+                        className="p-1 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+                      >
+                        <MoreVertical className="w-4 h-4" strokeWidth={1.5} />
+                      </button>
+                      {openMenuId === ins.id && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          onMouseLeave={() => setOpenMenuId(null)}
+                          className="absolute right-0 top-7 z-20 w-40 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-md)] shadow-[var(--shadow-md)] py-1"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(ins.id)}
+                            className="w-full px-3 py-2 text-left text-xs font-medium text-[var(--sentiment-negative)] hover:bg-[var(--sentiment-negative-bg)] flex items-center gap-2 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                            Delete insight
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -189,12 +285,46 @@ export default function InsightsPage() {
                   <div className="flex flex-wrap items-center gap-3 mt-3 pt-2.5 border-t border-[var(--border-default)] text-[11px] font-mono-num text-[var(--text-muted)]">
                     <span>Impact {ins.impact_score}/10</span>
                     <span>Severity {ins.severity_score}/10</span>
-                    <span>{ins.frequency_count} mentions</span>
+                    <span>
+                      {ins.frequency_count}{" "}
+                      {ins.frequency_count === 1 ? "mention" : "mentions"}
+                    </span>
                     <span>{ins.confidence}% conf</span>
                   </div>
                 </Card>
               );
             })}
+
+            {/* Pagination Controls */}
+            {filtered.length > INSIGHTS_PER_PAGE && (
+              <div className="flex items-center justify-between gap-2 pt-2">
+                <p className="text-xs font-mono-num text-[var(--text-muted)]">
+                  Page {currentPage} of {totalPages} · {filtered.length} insights
+                </p>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    Prev
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={currentPage === totalPages}
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    }
+                  >
+                    Next
+                    <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Right: Insight Detail & Evidence Pane */}
@@ -286,32 +416,53 @@ export default function InsightsPage() {
                   Supporting customer evidence ({selectedInsight.evidence_examples.length})
                 </h4>
                 <div className="space-y-2">
-                  {selectedInsight.evidence_examples.map((ev) => (
-                    <div
-                      key={ev.id}
-                      className="p-3 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-surface)] space-y-1.5"
-                    >
-                      <div className="flex items-start gap-2">
-                        <Quote className="w-4 h-4 text-[var(--text-muted)] shrink-0 mt-0.5" strokeWidth={1.5} />
-                        <p className="text-xs text-[var(--text-primary)] leading-relaxed">
-                          &ldquo;{ev.quote}&rdquo;
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 pl-5 text-[11px] text-[var(--text-muted)]">
-                        <span className="font-medium text-[var(--text-secondary)]">
-                          {ev.source_label}
-                        </span>
-                        <span>·</span>
-                        <span>{ev.source_type.replace("_", " ")}</span>
-                        {ev.user_segment && (
-                          <>
-                            <span>·</span>
-                            <span>{ev.user_segment}</span>
-                          </>
+                  {selectedInsight.evidence_examples.map((ev, idx) => {
+                    const fields = parseStructuredFeedback(ev.quote);
+                    return (
+                      <div
+                        key={ev.id ?? `${ev.source_label}-${idx}`}
+                        className="p-3.5 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-surface)] space-y-2.5"
+                      >
+                        {fields ? (
+                          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+                            {fields.map((field) => (
+                              <div key={field.label} className="min-w-0">
+                                <dt className="text-[11px] text-[var(--text-muted)]">
+                                  {field.label}
+                                </dt>
+                                <dd className="text-xs font-medium text-[var(--text-primary)] break-words">
+                                  {field.value}
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
+                        ) : (
+                          <div className="flex items-start gap-2">
+                            <Quote
+                              className="w-4 h-4 text-[var(--text-muted)] shrink-0 mt-0.5"
+                              strokeWidth={1.5}
+                            />
+                            <p className="text-xs text-[var(--text-primary)] leading-relaxed">
+                              &ldquo;{ev.quote}&rdquo;
+                            </p>
+                          </div>
                         )}
+                        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border-default)] text-[11px] text-[var(--text-muted)]">
+                          <span className="font-medium text-[var(--text-secondary)]">
+                            {ev.source_label}
+                          </span>
+                          <span>·</span>
+                          <span>{ev.source_type.replace("_", " ")}</span>
+                          {ev.user_segment && (
+                            <>
+                              <span>·</span>
+                              <span>{ev.user_segment}</span>
+                            </>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 

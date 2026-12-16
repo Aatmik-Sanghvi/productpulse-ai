@@ -12,6 +12,7 @@ import {
   FolderPlus,
   LayoutDashboard,
   Lightbulb,
+  Loader2,
   LogOut,
   Menu,
   Settings,
@@ -53,12 +54,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [newProjOpen, setNewProjOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
   const [projName, setProjName] = useState("");
   const [projDesc, setProjDesc] = useState("");
   const [projArea, setProjArea] = useState("Core Product");
   const [creating, setCreating] = useState(false);
+  const [createErr, setCreateErr] = useState<string | null>(null);
 
   const pageTour = getTourForPath(pathname);
+
+  useEffect(() => {
+    setNavigatingTo(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!navigatingTo) return;
+    const safety = setTimeout(() => setNavigatingTo(null), 6000);
+    return () => clearTimeout(safety);
+  }, [navigatingTo]);
 
   useEffect(() => {
     if (!pageTour) {
@@ -77,6 +90,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     e.preventDefault();
     if (!projName.trim()) return;
     setCreating(true);
+    setCreateErr(null);
     try {
       await createProject({
         name: projName.trim(),
@@ -87,6 +101,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       setProjDesc("");
       setProjArea("Core Product");
       setNewProjOpen(false);
+    } catch (err) {
+      setCreateErr(
+        err instanceof Error ? err.message : "Failed to create project."
+      );
     } finally {
       setCreating(false);
     }
@@ -154,18 +172,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           const Icon = item.icon;
           const active =
             pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const isPending = navigatingTo === item.href && !active;
           return (
             <Link
               key={item.href}
               href={item.href}
-              onClick={() => setMobileOpen(false)}
+              onClick={() => {
+                setMobileOpen(false);
+                if (!active) setNavigatingTo(item.href);
+              }}
               className={`h-9 flex items-center gap-2.5 px-3 rounded-[var(--radius-md)] text-sm font-medium transition-colors duration-150 ${
                 active
                   ? "bg-[var(--accent-primary-subtle)] text-[var(--accent-primary-text)]"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)]"
+                  : isPending
+                    ? "bg-[var(--bg-surface-subtle)] text-[var(--text-primary)]"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)]"
               }`}
             >
-              <Icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              {isPending ? (
+                <Loader2 className="w-4 h-4 shrink-0 animate-spin text-[var(--accent-primary)]" />
+              ) : (
+                <Icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              )}
               <span>{item.label}</span>
             </Link>
           );
@@ -237,6 +265,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex bg-[var(--bg-canvas)]">
+      {/* Global top navigation progress bar */}
+      {navigatingTo && (
+        <div className="fixed top-0 left-0 right-0 h-0.5 z-[60] bg-[var(--accent-primary-subtle)] overflow-hidden">
+          <div className="h-full w-2/5 bg-[var(--accent-primary)] animate-pulse" />
+        </div>
+      )}
+
       {/* Desktop Persistent Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
         {SidebarContent}
@@ -318,7 +353,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto relative">
+          {navigatingTo && (
+            <div className="fixed bottom-4 right-4 z-50 inline-flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-[var(--shadow-md)] text-xs font-medium text-[var(--text-secondary)]">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-primary)]" />
+              <span>Loading page...</span>
+            </div>
+          )}
           {children}
         </main>
       </div>
@@ -331,6 +372,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         subtitle="Each project keeps its feedback datasets, analytics, and insights isolated."
       >
         <form onSubmit={handleCreateProject} className="space-y-4">
+          {createErr && (
+            <div className="p-3 rounded-[var(--radius-md)] bg-[var(--sentiment-negative-bg)] border border-red-200 text-xs text-[var(--sentiment-negative)]">
+              {createErr}
+            </div>
+          )}
           <div>
             <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
               Project / Product Name *
