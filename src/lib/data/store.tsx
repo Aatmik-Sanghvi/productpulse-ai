@@ -78,6 +78,7 @@ interface WorkspaceContextValue {
   enterDemoWorkspace: () => void;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
+  refreshWorkspace: () => Promise<void>;
   resetDemoData: () => void;
 }
 
@@ -164,7 +165,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     const loadedProjects = (projRes.data ?? []) as Project[];
     setProjects(loadedProjects);
     if (loadedProjects.length > 0) {
-      setActiveProjectIdState(loadedProjects[0].id);
+      setActiveProjectIdState((prev) =>
+        prev && loadedProjects.some((p) => p.id === prev)
+          ? prev
+          : loadedProjects[0].id
+      );
     } else {
       setActiveProjectIdState("");
     }
@@ -663,6 +668,15 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     setAllInsights([]);
   }, [isDemoMode, supabaseReady]);
 
+  const refreshWorkspace = useCallback(async () => {
+    if (isDemoMode || !supabaseReady || !user) return;
+    try {
+      await loadSupabaseData(user.id);
+    } catch {
+      // Ignore silent background poll failures
+    }
+  }, [isDemoMode, supabaseReady, user, loadSupabaseData]);
+
   const resetDemoData = useCallback(() => {
     localStorage.removeItem(STORAGE_KEY);
     setProjects(DEMO_PROJECTS);
@@ -736,6 +750,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         enterDemoWorkspace,
         signOut,
         deleteAccount,
+        refreshWorkspace,
         resetDemoData,
       }}
     >

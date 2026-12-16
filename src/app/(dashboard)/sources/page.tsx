@@ -293,6 +293,46 @@ export default function FeedbackSourcesPage() {
     setStatusBanner(null);
 
     try {
+      // In real workspace, package manual entries as a CSV file and forward to n8n
+      if (!isDemoMode) {
+        const csvContent = Papa.unparse(
+          lines.map((line) => ({
+            feedback: line,
+            source: manualLabel || "PM Manual Entry",
+            segment: manualSegment || "General",
+          }))
+        );
+        const safeName = `${(manualLabel || "manual-feedback")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)/g, "")}.csv`;
+        const csvFile = new File([csvContent], safeName, { type: "text/csv" });
+
+        const fd = new FormData();
+        fd.append("file", csvFile);
+        fd.append("project_id", activeProject.id);
+        fd.append("file_name", safeName);
+        fd.append("source_type", "manual");
+
+        const hookRes = await fetch("/api/ingest", {
+          method: "POST",
+          body: fd,
+        });
+        const hookJson = await hookRes.json().catch(() => null);
+        if (hookJson?.forwarded) {
+          setManualText("");
+          setUploadProgress(100);
+          setStatusBanner({
+            type: "success",
+            message: `Sent ${lines.length} manual ${lines.length === 1 ? "entry" : "entries"} to n8n for AI analysis. Refresh once the workflow finishes.`,
+          });
+          return;
+        }
+        if (!hookRes.ok && hookJson?.error) {
+          throw new Error(hookJson.error);
+        }
+      }
+
       const res = await ingestFeedback({
         projectId: activeProject.id,
         fileName: `${manualLabel} (${lines.length} entries)`,
@@ -516,9 +556,9 @@ export default function FeedbackSourcesPage() {
             {batches.map((b) => (
               <div
                 key={b.id}
-                className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3"
+                className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3"
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   <FileSpreadsheet className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-[var(--text-primary)] truncate">
@@ -605,25 +645,25 @@ export default function FeedbackSourcesPage() {
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    value={sentimentFilter}
-                    onChange={(e) =>
-                      setSentimentFilter(e.target.value as "all" | Sentiment)
-                    }
-                    aria-label="Filter by sentiment"
-                    className="h-9 px-3 text-xs bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] cursor-pointer"
-                  >
-                    <option value="all">All sentiments</option>
-                    <option value="positive">Positive</option>
-                    <option value="neutral">Neutral</option>
-                    <option value="negative">Negative</option>
-                  </select>
-                  <select
-                    value={themeFilter}
-                    onChange={(e) => setThemeFilter(e.target.value)}
-                    aria-label="Filter by theme"
-                    className="h-9 px-3 text-xs bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] cursor-pointer max-w-[180px]"
-                  >
+              <select
+                value={sentimentFilter}
+                onChange={(e) =>
+                  setSentimentFilter(e.target.value as "all" | Sentiment)
+                }
+                aria-label="Filter by sentiment"
+                className="flex-1 sm:flex-initial min-w-[130px] h-9 px-3 text-xs bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] cursor-pointer"
+              >
+                <option value="all">All sentiments</option>
+                <option value="positive">Positive</option>
+                <option value="neutral">Neutral</option>
+                <option value="negative">Negative</option>
+              </select>
+              <select
+                value={themeFilter}
+                onChange={(e) => setThemeFilter(e.target.value)}
+                aria-label="Filter by theme"
+                className="flex-1 sm:flex-initial min-w-[130px] sm:max-w-[180px] h-9 px-3 text-xs bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] cursor-pointer"
+              >
                     <option value="all">All themes</option>
                     {availableThemes.map((t) => (
                       <option key={t} value={t}>

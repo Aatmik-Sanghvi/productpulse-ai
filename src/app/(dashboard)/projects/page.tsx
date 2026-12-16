@@ -143,9 +143,9 @@ export default function ProjectsPage() {
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
+                    <div className="space-y-1 min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                        <h3 className="text-base font-semibold text-[var(--text-primary)] break-words">
                           {project.name}
                         </h3>
                         {isActive && <Badge tone="accent">Active</Badge>}

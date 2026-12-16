@@ -264,7 +264,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen flex bg-[var(--bg-canvas)]">
+    <div className="h-dvh overflow-hidden flex bg-[var(--bg-canvas)] print-unclip">
       {/* Global top navigation progress bar */}
       {navigatingTo && (
         <div className="fixed top-0 left-0 right-0 h-0.5 z-[60] bg-[var(--accent-primary-subtle)] overflow-hidden">
@@ -273,7 +273,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Desktop Persistent Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
+      <aside className="hidden lg:block w-64 shrink-0 h-full">
         {SidebarContent}
       </aside>
 
@@ -291,24 +291,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main Content Column */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden print-unclip">
         {/* Top Bar */}
-        <header className="h-16 bg-[var(--bg-surface)] border-b border-[var(--border-default)] px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-30">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="h-14 sm:h-16 bg-[var(--bg-surface)] border-b border-[var(--border-default)] px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3 shrink-0 z-30">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 -ml-2 rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)]"
+              className="lg:hidden p-2 -ml-1 rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] shrink-0"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 min-w-0">
                 <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
                   {activeProject ? activeProject.name : "Select a Project"}
                 </span>
                 {activeProject?.product_area && (
-                  <Badge tone="neutral" className="hidden sm:inline-flex">
+                  <Badge tone="neutral" className="hidden sm:inline-flex shrink-0">
                     {activeProject.product_area}
                   </Badge>
                 )}
@@ -320,7 +320,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {pageTour && (
               <Button
                 variant="ghost"
@@ -353,14 +353,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto relative">
-          {navigatingTo && (
-            <div className="fixed bottom-4 right-4 z-50 inline-flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-[var(--shadow-md)] text-xs font-medium text-[var(--text-secondary)]">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-primary)]" />
-              <span>Loading page...</span>
-            </div>
-          )}
-          {children}
+        <main className="flex-1 overflow-y-auto print-unclip relative">
+          <div className="p-4 sm:p-6 max-w-7xl w-full mx-auto">
+            {navigatingTo && (
+              <div className="fixed bottom-4 right-4 z-50 inline-flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-[var(--shadow-md)] text-xs font-medium text-[var(--text-secondary)]">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-primary)]" />
+                <span>Loading page...</span>
+              </div>
+            )}
+            {children}
+          </div>
         </main>
       </div>
 

@@ -142,7 +142,7 @@ export default function AnalyticsPage() {
             title="Sentiment Breakdown"
             subtitle="Positive, neutral, and negative proportions"
           />
-          <div className="p-5 h-72">
+          <div className="p-4 sm:p-5 h-64 sm:h-72">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -172,7 +172,7 @@ export default function AnalyticsPage() {
             title="Sentiment Trends Over Time"
             subtitle="Daily feedback volume by sentiment"
           />
-          <div className="p-5 h-72">
+          <div className="p-4 sm:p-5 h-64 sm:h-72">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={analytics.trends}
@@ -223,12 +223,12 @@ export default function AnalyticsPage() {
             title="Recurring Feedback Themes"
             subtitle="Frequency by clustered topic"
           />
-          <div className="p-5 h-72">
+          <div className="p-4 sm:p-5 h-64 sm:h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={analytics.themes}
                 layout="vertical"
-                margin={{ top: 4, right: 20, left: 24, bottom: 0 }}
+                margin={{ top: 4, right: 12, left: 0, bottom: 0 }}
               >
                 <XAxis
                   type="number"
@@ -238,7 +238,7 @@ export default function AnalyticsPage() {
                 <YAxis
                   type="category"
                   dataKey="name"
-                  width={120}
+                  width={96}
                   tick={{ fontSize: 11, fill: "#0F172A" }}
                 />
                 <Tooltip />
@@ -254,7 +254,7 @@ export default function AnalyticsPage() {
             title="Source-wise Distribution"
             subtitle="Feedback volume across channels"
           />
-          <div className="p-5 h-72">
+          <div className="p-4 sm:p-5 h-64 sm:h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={analytics.sources}
@@ -289,7 +289,7 @@ export default function AnalyticsPage() {
             title="User Segment Sentiment Analysis"
             subtitle="Compare positive, neutral, and negative feedback across customer segments"
           />
-          <div className="p-5 h-72">
+          <div className="p-4 sm:p-5 h-64 sm:h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={analytics.segments}

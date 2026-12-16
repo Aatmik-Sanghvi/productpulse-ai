@@ -29,15 +29,15 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-[1px]"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-lg)] shadow-xl overflow-hidden"
+        className="w-full max-w-lg max-h-[90dvh] flex flex-col bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-lg)] shadow-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[var(--border-default)]">
-          <div>
+        <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-4 border-b border-[var(--border-default)] shrink-0">
+          <div className="min-w-0">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
               {title}
             </h2>
@@ -49,13 +49,13 @@ export function Modal({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="p-1.5 rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="p-4 sm:p-5 overflow-y-auto">{children}</div>
       </div>
     </div>
   );

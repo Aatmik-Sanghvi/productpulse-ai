@@ -11,8 +11,10 @@ import {
   HelpCircle,
   Layers,
   Lightbulb,
+  Loader2,
   MoreVertical,
   Quote,
+  RefreshCw,
   Trash2,
   UploadCloud,
   XCircle,
@@ -23,7 +25,12 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, SkeletonCard } from "@/components/ui/StateViews";
-import type { Insight, InsightCategory, ValidationStatus } from "@/types";
+import type {
+  Insight,
+  InsightCategory,
+  PriorityLevel,
+  ValidationStatus,
+} from "@/types";
 
 const CATEGORY_TABS: {
   id: "all" | InsightCategory;
@@ -56,34 +63,71 @@ function CategoryIcon({ category }: { category: InsightCategory }) {
   }
 }
 
-const INSIGHTS_PER_PAGE = 5;
+const INSIGHTS_PER_PAGE = 4;
 
 export default function InsightsPage() {
   const {
     isLoading,
     activeProject,
+    batches,
     insights,
     updateInsightValidation,
     deleteInsight,
+    refreshWorkspace,
   } = useWorkspace();
 
   const [tab, setTab] = useState<"all" | InsightCategory>("all");
+  const [priorityFilter, setPriorityFilter] = useState<"all" | PriorityLevel>(
+    "all"
+  );
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pmNoteDraft, setPmNoteDraft] = useState("");
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [actionErr, setActionErr] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const processingBatches = useMemo(
+    () =>
+      batches.filter(
+        (b) => b.status === "processing" || b.status === "queued"
+      ),
+    [batches]
+  );
+
+  // Auto-poll Supabase every 6s while n8n is processing any batch in background
+  useEffect(() => {
+    if (processingBatches.length === 0) return;
+    const interval = setInterval(() => {
+      void refreshWorkspace();
+    }, 6000);
+    return () => clearInterval(interval);
+  }, [processingBatches.length, refreshWorkspace]);
+
+  const handleManualRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await refreshWorkspace();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const filtered = useMemo(() => {
-    if (tab === "all") return insights;
-    return insights.filter((i) => i.category === tab);
-  }, [insights, tab]);
+    return insights.filter((i) => {
+      if (tab !== "all" && i.category !== tab) return false;
+      if (priorityFilter !== "all" && i.priority !== priorityFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [insights, tab, priorityFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / INSIGHTS_PER_PAGE));
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [tab, activeProject?.id]);
+  }, [tab, priorityFilter, activeProject?.id]);
 
   useEffect(() => {
     if (currentPage > totalPages) {
@@ -109,6 +153,13 @@ export default function InsightsPage() {
   const handleSelect = (ins: Insight) => {
     setSelectedId(ins.id);
     setPmNoteDraft(ins.pm_notes ?? "");
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      setTimeout(() => {
+        document
+          .getElementById("insight-detail-pane")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    }
   };
 
   const handleValidate = async (
@@ -164,27 +215,84 @@ export default function InsightsPage() {
         </p>
       </div>
 
-      {/* Category Filter Tabs */}
+      {processingBatches.length > 0 && (
+        <div className="p-4 rounded-[var(--radius-lg)] border border-teal-200 bg-[var(--accent-primary-subtle)]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-primary)] shrink-0 mt-0.5" />
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-medium text-[var(--text-primary)]">
+                  Processing insights in background
+                </span>
+                <Badge tone="accent">processing</Badge>
+              </div>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                Analyzing{" "}
+                <span className="font-medium text-[var(--text-primary)]">
+                  {processingBatches.map((b) => b.file_name).join(", ")}
+                </span>{" "}
+                ({processingBatches.length}{" "}
+                {processingBatches.length === 1 ? "batch" : "batches"}). This
+                page refreshes automatically when ready.
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleManualRefresh}
+            disabled={refreshing}
+            className="shrink-0"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`}
+              strokeWidth={1.5}
+            />
+            Refresh
+          </Button>
+        </div>
+      )}
+
+      {/* Category Filter Tabs & Priority Filter */}
       <div
         data-tour="insights-tabs"
-        className="flex items-center gap-2 overflow-x-auto pb-1"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
       >
-        {CATEGORY_TABS.map((t) => {
-          const active = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer border ${
-                active
-                  ? "bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]"
-                  : "bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-default)] hover:bg-[var(--bg-surface-subtle)]"
-              }`}
-            >
-              {t.label}
-            </button>
-          );
-        })}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 min-w-0">
+          {CATEGORY_TABS.map((t) => {
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer border ${
+                  active
+                    ? "bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]"
+                    : "bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-default)] hover:bg-[var(--bg-surface-subtle)]"
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <select
+            value={priorityFilter}
+            onChange={(e) =>
+              setPriorityFilter(e.target.value as "all" | PriorityLevel)
+            }
+            aria-label="Filter by priority"
+            className="w-full sm:w-auto h-9 px-3 text-xs bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] cursor-pointer"
+          >
+            <option value="all">All priorities</option>
+            <option value="critical">Critical priority</option>
+            <option value="high">High priority</option>
+            <option value="medium">Medium priority</option>
+            <option value="low">Low priority</option>
+          </select>
+        </div>
       </div>
 
       {actionErr && (
@@ -196,15 +304,31 @@ export default function InsightsPage() {
       {filtered.length === 0 ? (
         <EmptyState
           icon={<Lightbulb className="w-6 h-6" />}
-          title="No insights in this category yet"
-          description="Upload feedback datasets or switch categories to inspect prioritized product insights."
+          title="No matching insights"
+          description={
+            tab !== "all" || priorityFilter !== "all"
+              ? "No insights match the selected category or priority filter."
+              : "Upload feedback datasets to generate prioritized product insights."
+          }
           action={
-            <Link href="/sources">
-              <Button>
-                <UploadCloud className="w-4 h-4" />
-                Ingest Feedback
+            tab !== "all" || priorityFilter !== "all" ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setTab("all");
+                  setPriorityFilter("all");
+                }}
+              >
+                Reset filters
               </Button>
-            </Link>
+            ) : (
+              <Link href="/sources">
+                <Button>
+                  <UploadCloud className="w-4 h-4" />
+                  Ingest Feedback
+                </Button>
+              </Link>
+            )
           }
         />
       ) : (
@@ -330,8 +454,9 @@ export default function InsightsPage() {
           {/* Right: Insight Detail & Evidence Pane */}
           {selectedInsight && (
             <Card
+              id="insight-detail-pane"
               data-tour="insights-detail"
-              className="lg:col-span-7 p-5 sm:p-6 space-y-5 lg:sticky lg:top-20"
+              className="lg:col-span-7 p-4 sm:p-6 space-y-5 lg:sticky lg:top-20 scroll-mt-20"
             >
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -496,10 +621,11 @@ export default function InsightsPage() {
                   className="w-full px-3 py-2 text-xs border border-[var(--border-default)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
                 />
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2">
                   <Button
                     size="sm"
                     variant="primary"
+                    className="w-full sm:w-auto"
                     onClick={() =>
                       handleValidate(selectedInsight.id, "validated")
                     }
@@ -510,6 +636,7 @@ export default function InsightsPage() {
                   <Button
                     size="sm"
                     variant="secondary"
+                    className="w-full sm:w-auto"
                     onClick={() =>
                       handleValidate(selectedInsight.id, "investigate")
                     }
@@ -520,6 +647,7 @@ export default function InsightsPage() {
                   <Button
                     size="sm"
                     variant="danger"
+                    className="w-full sm:w-auto"
                     onClick={() =>
                       handleValidate(selectedInsight.id, "rejected")
                     }

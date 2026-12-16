@@ -146,7 +146,7 @@ export default function ReportsPage() {
       </div>
 
       {/* Report Preview Document */}
-      <Card data-tour="reports-preview" className="p-6 sm:p-8 space-y-6 max-w-4xl">
+      <Card data-tour="reports-preview" className="p-4 sm:p-8 space-y-6 max-w-4xl">
         <div className="border-b border-[var(--border-default)] pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-[var(--accent-primary)]">
